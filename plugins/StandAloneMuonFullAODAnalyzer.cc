@@ -715,9 +715,14 @@ void StandAloneMuonFullAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
     float maxptreltrg = 10.;
     unsigned idx = 0;
     for (auto& mu : *muons) {
-      if (minDR < deltaR(nt.trg_eta[itrg], nt.trg_phi[itrg], mu.eta(), mu.phi()) && (fabs(mu.pt() - nt.trg_pt[itrg])/(nt.trg_pt[itrg])) < maxptreltrg)
+      // closest muon in dR among those with compatible pt (before, a farther muon with
+      // incompatible pt could overwrite the closest one)
+      if (fabs(mu.pt() - nt.trg_pt[itrg]) / nt.trg_pt[itrg] >= maxptreltrg)
         continue;
-      minDR = deltaR(nt.trg_eta[itrg], nt.trg_phi[itrg], mu.eta(), mu.phi());
+      const float DR = deltaR(nt.trg_eta[itrg], nt.trg_phi[itrg], mu.eta(), mu.phi());
+      if (minDR < DR)
+        continue;
+      minDR = DR;
       idx = &mu - &muons->at(0);
     }
     //if (debug_ > 0)

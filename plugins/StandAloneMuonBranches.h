@@ -43,6 +43,7 @@ inline void StandAloneFillEventInfo(NtupleContent &nt,
   SA_nt.trueNumInteractions = nt.trueNumInteractions;
   SA_nt.puNumInteractions = nt.puNumInteractions;
   SA_nt.Rho = nt.Rho;
+  SA_nt.fromFullAOD = nt.fromFullAOD;
   SA_nt.nmuons = nt.nmuons;
   SA_nt.ntag = nt.ntag;
 
@@ -153,7 +154,7 @@ inline void StandAloneFillProbeBranches(const MUON &SAmu,
       nt.probe_trkPhi = match_track.phi();
       nt.probe_trkCharge = match_track.charge();
       nt.probe_trkDxy = match_track.dxy();
-      nt.probe_trkDz = match_track.vz();
+      nt.probe_trkDz = match_track.dz();
       nt.probe_trkHits = match_track.numberOfValidHits();
       nt.probe_trkStripHits = match_track.hitPattern().numberOfValidStripHits();
       nt.probe_trkPixelHits = match_track.hitPattern().numberOfValidPixelHits();
@@ -246,7 +247,7 @@ inline void StandAloneFillProbeBranches(const MUON &SAmu,
       nt.probe_validFraction = mu.innerTrack()->validFraction();
       nt.probe_trackerLayers = mu.innerTrack()->hitPattern().trackerLayersWithMeasurement();
       nt.probe_pixelLayers = mu.innerTrack()->hitPattern().pixelLayersWithMeasurement();
-      nt.probe_pterr =  mu.innerTrack()->pt();
+      nt.probe_pterr = mu.innerTrack()->ptError() / mu.innerTrack()->pt();
       nt.probe_dxy = mu.innerTrack()->dxy(reco::TrackBase::Point(nt.pv_x, nt.pv_y, nt.pv_z));
       nt.probe_dz = mu.innerTrack()->dz(reco::TrackBase::Point(nt.pv_x, nt.pv_y, nt.pv_z));
       nt.probe_pixelHits = mu.innerTrack()->hitPattern().numberOfValidPixelHits();

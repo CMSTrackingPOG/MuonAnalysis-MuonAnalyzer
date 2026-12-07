@@ -83,7 +83,7 @@ void StandAloneNtupleContent::CreateBranches(const std::vector<std::string> &HLT
   t1->Branch("tag_miniIso", &tag_miniIso);
   t1->Branch("tag_miniIsoCharged", &tag_miniIsoCharged);
   t1->Branch("tag_miniIsoPhotons", &tag_miniIsoPhotons);
-  t1->Branch("tag_miniIsoNeutrals", &tag_miniIsoPhotons);
+  t1->Branch("tag_miniIsoNeutrals", &tag_miniIsoNeutrals);
   t1->Branch("tag_isMatchedGen", &tag_isMatchedGen);
   t1->Branch("tag_minDR", &tag_minDR);
   t1->Branch("tag_ptRel_minDR", &tag_ptRel_minDR);
@@ -142,7 +142,7 @@ void StandAloneNtupleContent::CreateBranches(const std::vector<std::string> &HLT
   t1->Branch("probe_miniIso", &probe_miniIso);
   t1->Branch("probe_miniIsoCharged", &probe_miniIsoCharged);
   t1->Branch("probe_miniIsoPhotons", &probe_miniIsoPhotons);
-  t1->Branch("probe_miniIsoNeutrals", &probe_miniIsoPhotons);
+  t1->Branch("probe_miniIsoNeutrals", &probe_miniIsoNeutrals);
   t1->Branch("probe_isMatchedGen", &probe_isMatchedGen);
   t1->Branch("probe_minDR", &probe_minDR);
   t1->Branch("probe_ptRel_minDR", &probe_ptRel_minDR);
