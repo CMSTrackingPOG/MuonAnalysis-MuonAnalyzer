@@ -111,6 +111,7 @@
 
 #include "StandAloneMuonBranches.h"
 #include "StandAloneNtupleContent.h"
+#include "GenTruthBranches.h"
 
 using namespace std;
 // using namespace edm;
@@ -224,6 +225,8 @@ private:
   const double maxdr_trk_SAmu_;
   const unsigned momPdgId_;
   const double genRecoDrMatch_;
+  const bool genTruth_;               // write the generator-truth tree (MC only)
+  const double genTruthMinProbePt_;  // generated probe threshold, as the standalone probe selection
   const bool saveStandAloneTree_;
   const bool saveTnPTree_;
   //PropagateToMuon prop1_;
@@ -234,6 +237,8 @@ private:
 
   //SA
   TTree* StandAlone_t1;
+  TTree* GenTruth_t1 = nullptr;
+  GenTruthContent GenTruth_nt;
   StandAloneNtupleContent StandAlone_nt;
 
   std::mt19937 m_random_generator = std::mt19937(37428479);
@@ -308,6 +313,8 @@ StandAloneMuonMiniAODAnalyzer::StandAloneMuonMiniAODAnalyzer(const edm::Paramete
       maxdr_trk_SAmu_(iConfig.getParameter<double>("maxDRProbeTrkSAMuon")),
       momPdgId_(iConfig.getParameter<unsigned>("momPdgId")),
       genRecoDrMatch_(iConfig.getParameter<double>("genRecoDrMatch")),
+      genTruth_(iConfig.getParameter<bool>("genTruth")),
+      genTruthMinProbePt_(iConfig.getParameter<double>("genTruthMinProbePt")),
       saveStandAloneTree_(iConfig.getParameter<bool>("saveStandAloneTree")),
       saveTnPTree_(iConfig.getParameter<bool>("saveTnPTree")),
       //prop1_(iConfig.getParameter<edm::ParameterSet>("propM1")),
@@ -749,6 +756,14 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
     muForJetCleaning.push_back(mu);
   }
 
+  // generator-truth probes: generated muons from the Z matched to tracks with the standalone-matching criteria
+  if (genTruth_ && !iEvent.isRealData()) {
+    const TrackMatchCuts cuts{minpt_trkSA_, maxdz_trk_SAmu_, 0.3, maxpt_relative_dif_trk_SAmu_, maxdr_trk_SAmu_};
+    auto acceptTrack = [this](const pat::PackedCandidate& trk) { return !isOnlySeeded_ || isTrackerOnlySeeded(trk); };
+    FillGenTruthEntries(nt, *muons, nocut_tracks, tag_muon_ttrack, cuts, genRecoDrMatch_, genTruthMinProbePt_, acceptTrack,
+                        GenTruth_nt, GenTruth_t1);
+  }
+
   // MN loop to match standalone muons to closest trk in DR and associated trk if exists
   std::pair<std::vector<unsigned>, std::vector<unsigned>> trk_SAmuon_map;
   std::pair<std::vector<unsigned>, std::vector<unsigned>> associatedtrk_muon_map;
@@ -1146,6 +1161,10 @@ void StandAloneMuonMiniAODAnalyzer::beginJob() {
   //SA
   StandAlone_t1 = fs->make<TTree>("StandAloneEvents", "StandAloneEvents");
   StandAlone_nt.SetTree(StandAlone_t1);
+  if (genTruth_) {
+    GenTruth_t1 = fs->make<TTree>("GenTruthEvents", "GenTruthEvents");
+    GenTruth_nt.CreateBranches(GenTruth_t1);
+  }
   StandAlone_nt.CreateBranches(HLTPaths_);
   if (!tagFilters_.empty()){
     nt.CreateExtraTrgBranches(tagFilters_, true);

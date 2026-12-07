@@ -75,6 +75,12 @@ options.register('isStandAlone', True,
     VarParsing.varType.bool,
     "run StandAlone Muon Analyzers"
 )
+options.register('genTruth', False,
+    VarParsing.multiplicity.singleton,
+    VarParsing.varType.bool,
+    "Write the generator-truth tree GenTruthEvents (MC only)"
+)
+
 options.parseArguments()
 
 # defaults
@@ -301,6 +307,7 @@ process.muon.includeJets = options.includeJets
 process.muon.era = options.era
 # isOnlySeeded: AOD uses the track algoMask, MiniAOD the packed trkAlgo/trkOriginalAlgo
 process.muon.isOnlySeeded = options.isOnlySeeded
+process.muon.genTruth = options.genTruth and options.isMC
 
 # Trigger matching
 muonSrc = "muons" if options.isFullAOD else "slimmedMuons"
