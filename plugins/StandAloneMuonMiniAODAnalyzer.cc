@@ -725,7 +725,7 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
         continue;
       if (fabs(mu.vz() - trk.vz()) > maxdz_trk_mu_ && maxdz_trk_mu_ > 0)
         continue;
-      if (fabs(mu.eta() - trk.eta()) > 0.4)
+      if (fabs(mu.eta() - trk.eta()) > 0.3)
         continue;
       if (fabs(mu.pt() - trk.pt()) / mu.pt() > maxpt_relative_dif_trk_mu_ && maxpt_relative_dif_trk_mu_ > 0)
         continue;
