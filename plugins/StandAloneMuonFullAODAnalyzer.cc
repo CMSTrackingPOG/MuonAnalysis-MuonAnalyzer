@@ -870,30 +870,37 @@ void StandAloneMuonFullAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
     float minDR_assoc = 1000;
     unsigned int idx_trk;
     unsigned int idx_associatedtrk;
-    unsigned int idx_tag_assoc = 0;
-    unsigned int idx_tag_temp;
 
     bool hasAssociatedTrkMatch = false;
     const reco::Track trk_mu = *mu.standAloneMuon();
     bool isAssoc = false;
     bool isZmass = false;
+    bool hasOtherTag = false;
     
     for (const reco::Track& trk : *tracks) {
 
       isZmass = false;
       isAssoc = false;
+      hasOtherTag = false;
 
       if((trk.pt() <= minpt_trkSA_) && (abs(trk.eta()) <= 1. || trk.p() <= 2.))
           continue; // requirement on track
       
       for (const auto& tag : tag_trkttrk) {
-      if (fabs(tag.first.vz() - trk.vz()) < maxdz_trk_SAmu_ ) { isAssoc = true; idx_tag_assoc = &tag - &tag_trkttrk[0]; break; }
+      if (fabs(tag.first.vz() - trk.vz()) < maxdz_trk_SAmu_ ) { isAssoc = true; break; }
       } // check displacement of tag from tracks, we want to do the matching only with no displaced tracks
 
+      // fake-match mass veto with the first dz-compatible tag that is not the probe muon itself:
+      // when the probe also passes the tag selection, its own track would otherwise count as a fake
       for (const auto& tag : tag_trkttrk) {
-      float mass_tagtrack = DimuonMass(tag.first.pt(), tag.first.eta(), tag.first.phi(), trk.pt(), trk.eta(), trk.phi());
-      idx_tag_temp = &tag - &tag_trkttrk[0]; 
-      if (mass_tagtrack >= 40 && mass_tagtrack <= 200 && idx_tag_temp == idx_tag_assoc) { isZmass = true; break; }
+        if (tag_muon_map[&tag - &tag_trkttrk[0]] == static_cast<unsigned>(&mu - &muons->at(0)))
+          continue;
+        if (fabs(tag.first.vz() - trk.vz()) >= maxdz_trk_SAmu_)
+          continue;
+        hasOtherTag = true;
+        float mass_tagtrack = DimuonMass(tag.first.pt(), tag.first.eta(), tag.first.phi(), trk.pt(), trk.eta(), trk.phi());
+        isZmass = mass_tagtrack >= 40 && mass_tagtrack <= 200;
+        break;
       }
 
       bool charge_match = trk_mu.charge() == trk.charge();
@@ -901,11 +908,8 @@ void StandAloneMuonFullAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
       bool DeltaR_match = deltaR(trk_mu.eta(), trk_mu.phi(), trk.eta(), trk.phi()) < maxdr_trk_SAmu_;
       bool DeltaEta_match = fabs(trk_mu.eta() - trk.eta()) < 0.3;
     
-      if(charge_match && pt_match && DeltaR_match && isAssoc && DeltaEta_match && !(isZmass)) {
-      
-       if(minDR_assoc >= deltaR(trk_mu.eta(), trk_mu.phi(), trk.eta(), trk.phi())){
-         minDR_assoc = deltaR(trk_mu.eta(), trk_mu.phi(), trk.eta(), trk.phi());
-       }
+      if(charge_match && pt_match && DeltaR_match && isAssoc && hasOtherTag && DeltaEta_match && !(isZmass)) {
+
        bool isTrackerOnlyseeded = trk.isAlgoInMask(trk.initialStep) || trk.isAlgoInMask(trk.lowPtTripletStep) || trk.isAlgoInMask(trk.pixelPairStep) || trk.isAlgoInMask(trk.detachedTripletStep) ||
         trk.isAlgoInMask(trk.mixedTripletStep) || trk.isAlgoInMask(trk.pixelLessStep) || trk.isAlgoInMask(trk.tobTecStep) || trk.isAlgoInMask(trk.jetCoreRegionalStep) || trk.isAlgoInMask(trk.lowPtQuadStep) || trk.isAlgoInMask(trk.highPtTripletStep) || trk.isAlgoInMask(trk.detachedQuadStep);
          if(!isTrackerOnlyseeded && isOnlySeeded_)
@@ -914,15 +918,6 @@ void StandAloneMuonFullAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
            idx_associatedtrk = &trk - &tracks->at(0);
            hasAssociatedTrkMatch = true;
            minDR_assoc = deltaR(trk_mu.eta(), trk_mu.phi(), trk.eta(), trk.phi());
-         }
-         if(minDR_assoc < maxdr_trk_SAmu_ && hasAssociatedTrkMatch && (&trk == &tracks->back())) {
-           associatedtrk_muon_map.first.push_back(idx_associatedtrk);         // stora indice traccia
-           associatedtrk_muon_map.second.push_back(&mu - &muons->at(0)); // stora indice muone  
-           if (debug_ > 0) {
-           std::cout << " Saving a matching fake in the map! " << std::endl;
-           std::cout << " probe index: " << &mu - &muons->at(0) << std::endl;
-           std::cout << " track index: " << idx_associatedtrk  << std::endl;
-           }
          }
        }
 
@@ -949,7 +944,17 @@ void StandAloneMuonFullAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
       minDR = DR;
       idx_trk = &trk - &tracks->at(0);
     }
-   
+
+    // fake-match map filled after the track loop (before, only when the last track itself passed)
+    if (hasAssociatedTrkMatch && minDR_assoc < maxdr_trk_SAmu_) {
+      associatedtrk_muon_map.first.push_back(idx_associatedtrk);
+      associatedtrk_muon_map.second.push_back(&mu - &muons->at(0));
+      if (debug_ > 0) {
+        std::cout << " Saving a matching fake in the map! " << std::endl;
+        std::cout << " probe index: " << &mu - &muons->at(0) << std::endl;
+        std::cout << " track index: " << idx_associatedtrk << std::endl;
+      }
+    }
 
     if(minDR > maxdr_trk_SAmu_)
       continue;

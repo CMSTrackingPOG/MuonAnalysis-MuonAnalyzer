@@ -730,83 +730,85 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
   std::pair<std::vector<unsigned>, std::vector<unsigned>> trk_SAmuon_map;
   std::pair<std::vector<unsigned>, std::vector<unsigned>> associatedtrk_muon_map;
 
-  // cout << " muon size " << muons->size() << endl;
+  // Same definitions as StandAloneMuonFullAODAnalyzer:
+  //  - matched track: closest in dR among tracks with same charge, |dz| to a tag < maxdz_trk_SAmu_,
+  //    |deta| < 0.3 and relative pt difference < maxpt_relative_dif_trk_SAmu_
+  //  - associated (fake) track: same criteria, with the mass of the track and the first dz-compatible tag
+  //    other than the probe muon itself outside the Z window, used to estimate random matches
+  // MiniAOD has no generalTracks: packedPFCandidates + lostTracks with track details are used instead
+  const float maxdeta_trk_SAmu = 0.3;
+  const float minMassFakeVeto = 40.;
+  const float maxMassFakeVeto = 200.;
   for (const auto& mu : *muons) {
     if (!mu.isStandAloneMuon())
+      continue;
+    if (!(mu.standAloneMuon()->numberOfValidHits() > 0))
       continue;
     if (muonOnly_ && !probeMuonSelection_(mu))
       continue;
     const reco::Track SA_mu = *mu.standAloneMuon();
     float minDR = 1000;
     float minDR_assoc = 1000;
-    unsigned int idx_trk;
-    unsigned int idx_associatedtrk;
-    int N_muontracks = mu.numberOfSourceCandidatePtrs();
-    float eps = 1e-2;  // for associated trk to be matched DR and pt diff less than eps
+    unsigned int idx_trk = 0;
+    unsigned int idx_associatedtrk = 0;
     bool hasAssociatedTrkMatch = false;
-    bool isAssoc = false;
-    //reco::CandidatePtr trk_mu = mu.originalObjectRef();
-    const reco::Track trk_mu = *mu.bestTrack();
+
     for (const auto& trk : nocut_tracks) {
-      if (N_muontracks > 0) {
-     // float charge_diff = trk_mu->charge() - trk.charge();
-     // float pt_diff = trk_mu->pt() - trk.pt();
-     // float eta_diff = trk_mu->eta() - trk.eta(); 
-     // float phi_diff = trk_mu->phi() - trk.phi();
-        for (const auto& tag : tag_muon_ttrack) {
-      if (fabs(tag.first.vz() - trk.vz()) < maxdz_trk_SAmu_ ) { isAssoc = true; break; }
-      }
-        bool charge_match = trk_mu.charge() == trk.charge();
-        //bool pt_match = fabs(trk_mu.pt() - trk.pt())/trk.pt() < maxpt_relative_dif_trk_SAmu_ && maxpt_relative_dif_trk_SAmu_ > 0;
-        bool pt_match = fabs(trk_mu.pt() - trk.pt()) < 0.01;
-        //bool DeltaR_match = deltaR(trk_mu.eta(), trk_mu.phi(), trk.eta(), trk.phi()) < maxdr_trk_SAmu_;
-        bool DeltaR_match = deltaR(trk_mu.eta(), trk_mu.phi(), trk.eta(), trk.phi()) < 0.01;
-        //bool DeltaEta_match = fabs(trk_mu.eta() - trk.eta()) < 0.4;
-        //bool DeltaZ_match = fabs(trk_mu.vz() - trk.vz()) < maxdz_trk_SAmu_ && maxdz_trk_SAmu_ > 0;
-        if ((trk.pt() <= minpt_trkSA_) && (abs(trk.eta()) <= 1. || trk.p() <= 2.))
-        continue;
-        // if(charge_match && DeltaR_match && !pt_match){
-     // cout << " Failed pt Event " << nt.event << " diff charge " <<  charge_diff << 
-     // " pt " <<  pt_diff <<  " eta " <<  eta_diff << " phi " <<  phi_diff << endl; 
-        // }
-        // if(charge_match && !DeltaR_match && pt_match){
-     // cout << " Failed deltaR Event " << nt.event << "  Check diff charge " <<  charge_diff << 
-     // " pt " <<  pt_diff <<  " eta " <<  eta_diff << " phi " <<  phi_diff << endl; 
-        // }
-        // if(!charge_match && DeltaR_match && pt_match){
-     // cout << " Failed charge Event " << nt.event << "  Check diff charge " <<  charge_diff << 
-     // " pt " <<  pt_diff <<  " eta " <<  eta_diff << " phi " <<  phi_diff << endl; 
-        // }
-        //if(!(trk.isAlgoInMask(trk.initialStep) || trk.isAlgoInMask(trk.lowPtTripletStep) || trk.isAlgoInMask(trk.pixelPairStep) || trk.isAlgoInMask(trk.detachedTripletStep) ||
-        //  trk.isAlgoInMask(trk.mixedTripletStep) || trk.isAlgoInMask(trk.pixelLessStep) || trk.isAlgoInMask(trk.tobTecStep) || trk.isAlgoInMask(trk.jetCoreRegionalStep)))
-        //continue;
-        if (charge_match && pt_match && DeltaR_match && isAssoc) {
-     // cout << " Passed Check Event " << nt.event << " diff charge " <<  charge_diff << 
-     // " pt " <<  pt_diff <<  " eta " <<  eta_diff << " phi " <<  phi_diff << endl;  
-          if (minDR_assoc < deltaR(trk_mu.eta(), trk_mu.phi(), trk.eta(), trk.phi()))
-          continue;
-        minDR_assoc = deltaR(trk_mu.eta(), trk_mu.phi(), trk.eta(), trk.phi());
-        idx_associatedtrk = &trk - &nocut_tracks[0];
-        hasAssociatedTrkMatch = true;
-        }
-      }
-      if (SA_mu.charge() != trk.charge())
-        continue;
       if ((trk.pt() <= minpt_trkSA_) && (abs(trk.eta()) <= 1. || trk.p() <= 2.))
         continue;
-      if (isAssoc)
+      if (SA_mu.charge() != trk.charge())
         continue;
-      if (fabs(SA_mu.eta() - trk.eta()) > 0.4)
+
+      // only tracks compatible in z with a tag are considered
+      bool isAssoc = false;
+      for (const auto& tag : tag_muon_ttrack) {
+        if (fabs(tag.first.vz() - trk.vz()) < maxdz_trk_SAmu_) {
+          isAssoc = true;
+          break;
+        }
+      }
+      if (!isAssoc)
+        continue;
+      // tag for the fake-match mass veto: first dz-compatible tag that is not the probe muon itself
+      // (when the probe also passes the tag selection, its own track would otherwise count as a fake)
+      int idx_tag_other = -1;
+      for (const auto& tag : tag_muon_ttrack) {
+        const unsigned int idx_tag = &tag - &tag_muon_ttrack[0];
+        if (tag_muon_map[idx_tag] == static_cast<unsigned>(&mu - &muons->at(0)))
+          continue;
+        if (fabs(tag.first.vz() - trk.vz()) < maxdz_trk_SAmu_) {
+          idx_tag_other = idx_tag;
+          break;
+        }
+      }
+
+      if (fabs(SA_mu.eta() - trk.eta()) > maxdeta_trk_SAmu)
         continue;
       if (fabs(SA_mu.pt() - trk.pt()) / trk.pt() > maxpt_relative_dif_trk_SAmu_ && maxpt_relative_dif_trk_SAmu_ > 0)
         continue;
-      float DR = deltaR(SA_mu.eta(), SA_mu.phi(), trk.eta(), trk.phi());
-      if (minDR < DR)
-        continue;
-      minDR = DR;
-      idx_trk = &trk - &nocut_tracks[0];
+      const float DR = deltaR(SA_mu.eta(), SA_mu.phi(), trk.eta(), trk.phi());
+      const unsigned int idx_current = &trk - &nocut_tracks[0];
+
+      bool isZmass = false;
+      if (idx_tag_other >= 0) {
+        const pat::Muon& tag_other = tag_muon_ttrack[idx_tag_other].first;
+        const float mass_tagtrack =
+            DimuonMass(tag_other.pt(), tag_other.eta(), tag_other.phi(), trk.pt(), trk.eta(), trk.phi());
+        isZmass = mass_tagtrack >= minMassFakeVeto && mass_tagtrack <= maxMassFakeVeto;
+      }
+      if (idx_tag_other >= 0 && !isZmass && DR <= minDR_assoc) {
+        minDR_assoc = DR;
+        idx_associatedtrk = idx_current;
+        hasAssociatedTrkMatch = true;
+      }
+
+      if (DR <= minDR) {
+        minDR = DR;
+        idx_trk = idx_current;
+      }
     }
-    if (hasAssociatedTrkMatch) {
+
+    if (hasAssociatedTrkMatch && minDR_assoc < maxdr_trk_SAmu_) {
       associatedtrk_muon_map.first.push_back(idx_associatedtrk);
       associatedtrk_muon_map.second.push_back(&mu - &muons->at(0));
     }
@@ -990,13 +992,22 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
   // adding event info to standalone ntuple
   StandAloneFillEventInfo(nt, StandAlone_nt, HLTPaths_);
 
+  // placeholder track for probes without a matched track (flag is false); avoids at(0) on an empty collection
+  const reco::Track noMatchTrack = nocut_tracks.empty() ? reco::Track() : nocut_tracks.at(0).pseudoTrack();
+
   // Final pair selection
   // loop over tags
   for (const auto& tag : tag_muon_ttrack) {
+    // as in StandAloneMuonFullAODAnalyzer: at most one probe per tag
+    bool tagHasProbe = false;
     // loop over Standalone muons
     if (saveStandAloneTree_) {
       for (const pat::Muon& tmp_probe : *muons) {
+        if (tagHasProbe)
+          break;
         if (!tmp_probe.isStandAloneMuon())
+          continue;
+        if (!(tmp_probe.standAloneMuon()->numberOfValidHits() > 0))
           continue;
         const reco::Track probe = *tmp_probe.standAloneMuon();
         //apply cuts on probe
@@ -1039,7 +1050,7 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
         }
         if (it == trk_SAmuon_map.second.end()) {
           match_tracks.first.push_back(false);
-          match_tracks.second.push_back(nocut_tracks.at(0).pseudoTrack());
+          match_tracks.second.push_back(noMatchTrack);
         }
 
         if (assoc_it != associatedtrk_muon_map.second.end()) {
@@ -1050,7 +1061,7 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
         }
         if (assoc_it == associatedtrk_muon_map.second.end()) {
           match_tracks.first.push_back(false);         
-          match_tracks.second.push_back(nocut_tracks.at(0).pseudoTrack());
+          match_tracks.second.push_back(noMatchTrack);
         }
         
 
@@ -1075,6 +1086,7 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
         // StandAlone_nt.pair_rank_dM_Z_Mmumu = SA_pair_rank_dM_Z_Mmumu[{&tag - &tag_trkttrk[0], &tmp_probe - &muons->at(0)}];
 
         StandAlone_t1->Fill();
+        tagHasProbe = true;
       }
     }
   }
