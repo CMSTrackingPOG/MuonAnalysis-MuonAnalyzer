@@ -5,6 +5,7 @@ This is a small script that does the equivalent of multicrab.
 """
 
 import os
+import socket
 import sys
 from optparse import OptionParser
 import json
@@ -304,7 +305,7 @@ def main():
             isDataDM = ('Run' in subera_name and 'DM' in subera_name)
             if doDataDM and not isDataDM: continue
 
-            hostname = os.getenv('HOSTNAME')
+            hostname = socket.gethostname()  # HOSTNAME is not set in non-interactive shells
             if 'lxplus' in hostname:
                 LM_prefix = '/afs/cern.ch/cms/CAF/CMSCOMM/COMM_DQM/certification/Collisions'
             else:
