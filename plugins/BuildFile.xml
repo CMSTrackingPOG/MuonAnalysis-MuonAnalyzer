@@ -18,7 +18,6 @@
  <use name="SimTracker/TrackAssociation"/>
  <use name="TrackingTools/IPTools"/>
  <use name="MagneticField/Engine"/>
- <use name="MagneticField/ParametrizedEngine"/>
  <use name="TrackingTools/PatternTools"/>
  <use name="TrackingTools/TransientTrack"/>
  <use name="TrackingTools/Records"/>

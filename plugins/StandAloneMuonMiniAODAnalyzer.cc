@@ -76,7 +76,6 @@
 #include "DataFormats/Math/interface/LorentzVector.h"
 #include "KlFitter.h"
 #include "MagneticField/Engine/interface/MagneticField.h"
-#include "MagneticField/ParametrizedEngine/src/OAEParametrizedMagneticField.h"
 #include "MagneticField/Records/interface/IdealMagneticFieldRecord.h"
 
 #include "DataFormats/MuonReco/interface/Muon.h"
