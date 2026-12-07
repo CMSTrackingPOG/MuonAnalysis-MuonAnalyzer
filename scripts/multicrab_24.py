@@ -96,6 +96,18 @@ def getOptions():
                       help = "Storage site: 'CERN' (default), 'CERNBOX' (note: requires permission), 'FNAL'.",
                       metavar = 'STORAGE')
 
+    parser.add_option('--isOnlySeeded',
+                      dest = 'isOnlySeeded',
+                      action = 'store_true',
+                      default = False,
+                      help = "Match standalone probes only to tracker-only seeded tracks (default: all tracks)")
+
+    parser.add_option('--totalUnits',
+                      dest = 'totalUnits',
+                      type = 'int',
+                      default = -1,
+                      help = "Limit the number of units (lumis/files) per task, e.g. for a pilot test (default: all)")
+
     parser.add_option('-n', '--numThreads',
                       dest = 'numThreads',
                       default = 1,
@@ -192,6 +204,8 @@ def main():
     numThreads = options.numThreads
     storageSite = options.storageSite
 
+    collection = 'trackerSeeded' if options.isOnlySeeded else 'allTracks'
+
     crabCmd = options.crabCmd
     crabCmdOpts = options.crabCmdOpts
     workArea = options.workArea
@@ -228,11 +242,11 @@ def main():
         elif storageSite == 'CERN': # default option
             # Requires write access to Muon POG EOS space at CERN
             config.Site.storageSite = 'T2_CH_CERN'
-            config.Data.outLFNDirBase = '/store/group/phys_tracking/%s/FinalJetscrab_AOD_Run2024_pTFromTracker/%s/%s/%s/%s' % (getUsername(), particle, resonance, era, dataTier)
+            config.Data.outLFNDirBase = '/store/group/phys_tracking/%s/TnP_ntuples_standAlone_%s/%s/%s/%s/%s' % (getUsername(), collection, particle, resonance, era, dataTier)
         elif storageSite == 'CERNBOX':
             # See https://twiki.cern.ch/twiki/bin/view/CMSPublic/CRAB3FAQ#Can_I_send_CRAB_output_to_CERNBO
             config.Site.storageSite = 'T3_CH_CERNBOX'
-            config.Data.outLFNDirBase = '/store/user/%s/TnP_ntuples_Run2024_AOD_AllTracks/%s/%s/%s/%s' % (getUsername(), particle, resonance, era, dataTier)
+            config.Data.outLFNDirBase = '/store/user/%s/TnP_ntuples_standAlone_%s/%s/%s/%s/%s' % (getUsername(), collection, particle, resonance, era, dataTier)
         elif storageSite == 'BARI':
             config.Site.storageSite = 'T2_IT_Bari'
             config.Data.outLFNDirBase = '/store/user/%s/TnP_ntuples/%s/%s/%s/%s' % (getUsername(), particle, resonance, era, dataTier)
@@ -333,17 +347,18 @@ def main():
                     'resonance={}'.format(resonance),
                     'isFullAOD={}'.format(isFullAOD),
                     'isMC={}'.format(not isData),
-                    'isOnlySeeded={}'.format(False),
+                    'isOnlySeeded={}'.format(options.isOnlySeeded),
                     'globalTag={}'.format(globalTag),
                     'numThreads={}'.format(numThreads),
                     'era={}'.format(era),
-                    'includeJets={}'.format(True),
+                    'includeJets={}'.format(isFullAOD),  # jets are not filled in the MiniAOD standalone tree
                     'fromCRAB={}'.format(True)
                     ]
 
             config.Data.inputDataset = input_dataset
 
-            requestName = '_'.join(['TnP_ntuplizer', particle, resonance, era, dataTier, subera_name])
+            config.Data.totalUnits = options.totalUnits
+            requestName = '_'.join(['TnP_ntuplizer', particle, resonance, era, dataTier, collection, subera_name])
             config.General.requestName = '_'.join([requestName, customSuffix]) if customSuffix != '' else requestName
             #config.Data.outputDatasetTag = sample (default CRAB dataset tag is 'crab_' + requestName)
             #config.Data.userInputFiles = ["MuonAnalysis/MuonAnalyzer/test/lumiData.csv", "MuonAnalysis/MuonAnalyzer/test/lumiMC.csv"]
