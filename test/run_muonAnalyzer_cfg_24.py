@@ -299,11 +299,8 @@ else:
 process.muon.isMC = options.isMC
 process.muon.includeJets = options.includeJets
 process.muon.era = options.era
-# isOnlySeeded needs the track algorithm, only stored in AOD (the MiniAOD module has no such parameter)
-if options.isFullAOD:
-    process.muon.isOnlySeeded = options.isOnlySeeded
-elif options.isOnlySeeded:
-    raise RuntimeError("isOnlySeeded=True is only supported with isFullAOD=True")
+# isOnlySeeded: AOD uses the track algoMask, MiniAOD the packed trkAlgo/trkOriginalAlgo
+process.muon.isOnlySeeded = options.isOnlySeeded
 
 # Trigger matching
 muonSrc = "muons" if options.isFullAOD else "slimmedMuons"

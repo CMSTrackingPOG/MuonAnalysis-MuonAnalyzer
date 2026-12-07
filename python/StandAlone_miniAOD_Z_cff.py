@@ -39,6 +39,7 @@ muon = cms.EDAnalyzer('StandAloneMuonMiniAODAnalyzer',
            probeSelection = cms.string("pt()>10"), #string for probe
            probeSelectionSA = cms.string("pt()>10"), #string for probe
            muonOnly = cms.bool(True), # allow only reco or pat Muon for probes
+           isOnlySeeded = cms.bool(False), # match only tracker-only seeded tracks (from trkAlgo/trkOriginalAlgo)
            probeMuonSelection = cms.string("pt()>10"), #string for probe (reco or pat Muon)
            pairMassMin = cms.double(40.0), # min mass of mu pair
            pairMassMax = cms.double(150.0), # max mss of mu pair (9999.0 for high mass C&C)

@@ -115,6 +115,28 @@
 using namespace std;
 // using namespace edm;
 
+// Tracker-only seeded track (same list of iterations as StandAloneMuonFullAODAnalyzer).
+// MiniAOD stores only algo and originalAlgo, not the full algoMask used in AOD.
+static bool isTrackerOnlySeeded(const pat::PackedCandidate& trk) {
+  static const std::vector<reco::TrackBase::TrackAlgorithm> trackerOnlySteps = {
+      reco::TrackBase::initialStep,
+      reco::TrackBase::lowPtTripletStep,
+      reco::TrackBase::pixelPairStep,
+      reco::TrackBase::detachedTripletStep,
+      reco::TrackBase::mixedTripletStep,
+      reco::TrackBase::pixelLessStep,
+      reco::TrackBase::tobTecStep,
+      reco::TrackBase::jetCoreRegionalStep,
+      reco::TrackBase::lowPtQuadStep,
+      reco::TrackBase::highPtTripletStep,
+      reco::TrackBase::detachedQuadStep};
+  for (const auto step : trackerOnlySteps) {
+    if (trk.trkAlgo() == step || trk.trkOriginalAlgo() == step)
+      return true;
+  }
+  return false;
+}
+
 //
 // class declaration
 //
@@ -215,7 +237,7 @@ private:
   StandAloneNtupleContent StandAlone_nt;
 
   std::mt19937 m_random_generator = std::mt19937(37428479);
-  const bool isMC_, includeJets_;
+  const bool isMC_, isOnlySeeded_, includeJets_;
   const std::string era_;
 
   // ----------member data ---------------------------
@@ -290,6 +312,7 @@ StandAloneMuonMiniAODAnalyzer::StandAloneMuonMiniAODAnalyzer(const edm::Paramete
       saveTnPTree_(iConfig.getParameter<bool>("saveTnPTree")),
       //prop1_(iConfig.getParameter<edm::ParameterSet>("propM1")),
       isMC_(iConfig.getParameter<bool>("isMC")),
+      isOnlySeeded_(iConfig.getParameter<bool>("isOnlySeeded")),
       includeJets_(iConfig.getParameter<bool>("includeJets")),
       era_(iConfig.getParameter<std::string>("era")) {
   //  edm::ParameterSet
@@ -757,6 +780,8 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
       if ((trk.pt() <= minpt_trkSA_) && (abs(trk.eta()) <= 1. || trk.p() <= 2.))
         continue;
       if (SA_mu.charge() != trk.charge())
+        continue;
+      if (isOnlySeeded_ && !isTrackerOnlySeeded(trk))
         continue;
 
       // only tracks compatible in z with a tag are considered
