@@ -1115,16 +1115,15 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
         StandAloneFillProbeBranches<reco::Muon, pat::Muon, pat::PackedCandidate>(
             fakeMuon, *muons, tracks, StandAlone_nt, match_muon_idx, *pv, match_tracks);
         StandAlone_nt.probe_numofassoctrks = tmp_probe.numberOfSourceCandidatePtrs();
-        if (iEvent.isRealData())
+        // MC truth of tag and probe from the sim info embedded in pat::Muon (AOD uses the muonSimClassifier value map)
+        if (iEvent.isRealData()) {
           StandAloneFillSimMatchingBranchesDummy(StandAlone_nt, true);
-        else
+          StandAloneFillSimMatchingBranchesDummy(StandAlone_nt, false);
+        } else {
           StandAloneFillSimMatchingBranches(tag.first, StandAlone_nt, true);
+          StandAloneFillSimMatchingBranches(tmp_probe, StandAlone_nt, false);
+        }
         StandAlone_nt.iprobe++;
-
-        // if (iEvent.isRealData())
-        //   //FillSimMatchingBranchesDummy(nt, false);
-        // else
-        //   //FillSimMatchingBranches(tmp_probe, nt, false);
        // StandAlone_nt.pair_rank_vtx_prob =
         //    StandAlone_pair_rank_vtx_prob[{&tag - &tag_muon_ttrack[0], &tmp_probe - &muons->at(0)}];
         // // StandAlone_nt.pair_rank_dz_PV_SV = SA_pair_rank_dz_PV_SV[{&tag - &tag_trkttrk[0], &tmp_probe - &muons->at(0)}];
