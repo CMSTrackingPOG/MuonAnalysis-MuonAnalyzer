@@ -1023,13 +1023,34 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
   // Final pair selection
   // loop over tags
   for (const auto& tag : tag_muon_ttrack) {
-    // as in StandAloneMuonFullAODAnalyzer: at most one probe per tag
+    // as in StandAloneMuonFullAODAnalyzer: at most one probe per tag, the highest-pT one
     bool tagHasProbe = false;
+    // probe for this tag: the highest-pT standalone muon passing the probe and pair selection
+    // (taking the first one in the muon collection order made the choice depend on the data format)
+    int bestProbeIdx = -1;
+    float bestProbePt = -1.;
+    for (const pat::Muon& cand : *muons) {
+      if (!cand.isStandAloneMuon() || !(cand.standAloneMuon()->numberOfValidHits() > 0))
+        continue;
+      const reco::Track& sa = *cand.standAloneMuon();
+      if (!probeSelectionSA_(sa) || (muonOnly_ && !probeMuonSelection_(cand)) || tag.first.charge() == sa.charge())
+        continue;
+      const float candMass = DimuonMass(tag.first.pt(), tag.first.eta(), tag.first.phi(), sa.pt(), sa.eta(), sa.phi());
+      if (candMass < pairMassMin_ || candMass > pairMassMax_)
+        continue;
+      if (sa.pt() > bestProbePt) {
+        bestProbePt = sa.pt();
+        bestProbeIdx = &cand - &muons->at(0);
+      }
+    }
+
     // loop over Standalone muons
     if (saveStandAloneTree_) {
       for (const pat::Muon& tmp_probe : *muons) {
         if (tagHasProbe)
           break;
+        if (&tmp_probe - &muons->at(0) != bestProbeIdx)
+          continue;
         if (!tmp_probe.isStandAloneMuon())
           continue;
         if (!(tmp_probe.standAloneMuon()->numberOfValidHits() > 0))

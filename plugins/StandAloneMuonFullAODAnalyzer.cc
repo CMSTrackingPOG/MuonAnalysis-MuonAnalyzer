@@ -1516,12 +1516,33 @@ void StandAloneMuonFullAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
                 << std::endl;
     }
 
+    // probe for this tag: the highest-pT standalone muon passing the probe and pair selection
+    // (taking the first one in the muon collection order made the choice depend on the data format)
+    int bestProbeIdx = -1;
+    float bestProbePt = -1.;
+    for (const reco::Muon& cand : *muons) {
+      if (!cand.isStandAloneMuon() || !(cand.standAloneMuon()->numberOfValidHits() > 0))
+        continue;
+      const reco::Track& sa = *cand.standAloneMuon();
+      if (!probeSelectionSA_(sa) || (muonOnly_ && !probeMuonSelection_(cand)) || tag.first.charge() == sa.charge())
+        continue;
+      const float candMass = DimuonMass(tag.first.pt(), tag.first.eta(), tag.first.phi(), sa.pt(), sa.eta(), sa.phi());
+      if (candMass < pairMassMin_ || candMass > pairMassMax_)
+        continue;
+      if (sa.pt() > bestProbePt) {
+        bestProbePt = sa.pt();
+        bestProbeIdx = &cand - &muons->at(0);
+      }
+    }
+
     // Loop over stand alone muons
     if (saveStandAloneTree_) {
       for (const reco::Muon& tmp_probe : *muons) {
        
         if (tagHasProbe) 
           break;   //esco dal ciclo sui probes appena riesco ad associare un probe al tag corrente   
+        if (&tmp_probe - &muons->at(0) != bestProbeIdx)
+          continue;
         if (debug_ > 0) {
         std::cout << "Analyzing the candidate probe number: " << ( &tmp_probe - &muons->at(0))+1 << std::endl;
         }
