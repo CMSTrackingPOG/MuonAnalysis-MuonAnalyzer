@@ -229,6 +229,8 @@ private:
   const double genTruthMinProbePt_;  // generated probe threshold, as the standalone probe selection
   const double fakeVetoMassMin_;     // tag + track mass window of the resonance: such a track is not a fake match
   const double fakeVetoMassMax_;
+  const ProbeJetCuts probeJetCuts_;               // jets for the probe-jet distance
+  const std::vector<std::string> keepBranches_;  // branches written to StandAloneEvents (empty: all)
   const bool saveStandAloneTree_;
   const bool saveTnPTree_;
   //PropagateToMuon prop1_;
@@ -319,6 +321,10 @@ StandAloneMuonMiniAODAnalyzer::StandAloneMuonMiniAODAnalyzer(const edm::Paramete
       genTruthMinProbePt_(iConfig.getParameter<double>("genTruthMinProbePt")),
       fakeVetoMassMin_(iConfig.getParameter<double>("fakeVetoMassMin")),
       fakeVetoMassMax_(iConfig.getParameter<double>("fakeVetoMassMax")),
+      probeJetCuts_{iConfig.getParameter<double>("probeJetMinPt"),
+                    iConfig.getParameter<double>("probeJetMaxEta"),
+                    iConfig.getParameter<double>("probeJetMuonCone")},
+      keepBranches_(iConfig.getParameter<std::vector<std::string>>("keepBranches")),
       saveStandAloneTree_(iConfig.getParameter<bool>("saveStandAloneTree")),
       saveTnPTree_(iConfig.getParameter<bool>("saveTnPTree")),
       //prop1_(iConfig.getParameter<edm::ParameterSet>("propM1")),
@@ -864,6 +870,13 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
   // cout << " Check Assoc Vec Size " << associatedtrk_muon_map.first.size() << " Track Match Size" 
  // << trk_SAmuon_map.first.size()  << endl;
 
+  // slimmed jets are corrected: four-momenta and corrections for the probe-jet distance
+  std::vector<CorrectedJet> jetP4s;
+  for (const auto& jet : *jets) {
+    const double rawPt = jet.correctedP4("Uncorrected").pt();
+    jetP4s.push_back({jet.p4(), rawPt > 0 ? jet.pt() / rawPt : 1.});
+  }
+
   std::vector<pat::Jet> corrJets;
   /* if (includeJets_) {
     for (const auto& jet : *jets) {
@@ -1133,6 +1146,7 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
         StandAloneFillProbeBranches<reco::Muon, pat::Muon, pat::PackedCandidate>(
             fakeMuon, *muons, tracks, StandAlone_nt, match_muon_idx, *pv, match_tracks);
         StandAlone_nt.probe_numofassoctrks = tmp_probe.numberOfSourceCandidatePtrs();
+        FillProbeJetDistance(jetP4s, fakeMuon, tmp_probe, probeJetCuts_, StandAlone_nt);
         // MC truth of tag and probe from the sim info embedded in pat::Muon (AOD uses the muonSimClassifier value map)
         if (iEvent.isRealData()) {
           StandAloneFillSimMatchingBranchesDummy(StandAlone_nt, true);
@@ -1177,6 +1191,7 @@ void StandAloneMuonMiniAODAnalyzer::beginJob() {
     nt.CreateExtraTrgBranches(probeFilters_, false);
     StandAlone_nt.CreateExtraTrgBranches(probeFilters_, false);
   }
+  StandAlone_nt.KeepOnlyBranches(keepBranches_);
 }
 
 // ------------ method called once each job just after ending the event loop

@@ -239,6 +239,8 @@ private:
   const double genTruthMinProbePt_;  // generated probe threshold, as the standalone probe selection
   const double fakeVetoMassMin_;     // tag + track mass window of the resonance: such a track is not a fake match
   const double fakeVetoMassMax_;
+  const ProbeJetCuts probeJetCuts_;               // jets for the probe-jet distance
+  const std::vector<std::string> keepBranches_;  // branches written to StandAloneEvents (empty: all)
   const bool saveStandAloneTree_;
   const bool saveTnPTree_;
   const int debug_;
@@ -337,6 +339,10 @@ StandAloneMuonFullAODAnalyzer::StandAloneMuonFullAODAnalyzer(const edm::Paramete
   genTruthMinProbePt_(iConfig.getParameter<double>("genTruthMinProbePt")),
   fakeVetoMassMin_(iConfig.getParameter<double>("fakeVetoMassMin")),
   fakeVetoMassMax_(iConfig.getParameter<double>("fakeVetoMassMax")),
+  probeJetCuts_{iConfig.getParameter<double>("probeJetMinPt"),
+                iConfig.getParameter<double>("probeJetMaxEta"),
+                iConfig.getParameter<double>("probeJetMuonCone")},
+  keepBranches_(iConfig.getParameter<std::vector<std::string>>("keepBranches")),
   saveStandAloneTree_(iConfig.getParameter<bool>("saveStandAloneTree")),
   saveTnPTree_(iConfig.getParameter<bool>("saveTnPTree")),
   debug_(iConfig.getParameter<int>("debug")),
@@ -1312,6 +1318,7 @@ void StandAloneMuonFullAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
   sort(muForJetCleaning.begin(), muForJetCleaning.end(), [](const auto& l, const auto& r) { return l.pt() > r.pt(); });
   
   std::vector<reco::PFJet> corrJets;
+  std::vector<CorrectedJet> jetP4s;  // for the probe-jet distance: corrected (and smeared) p4, corrected / raw pT
   if (includeJets_) {
     // Get selected jets and fill branches
     for (size_t i = 0; i < jets->size(); ++i) {
@@ -1366,6 +1373,7 @@ void StandAloneMuonFullAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
       }
       corrJet->scaleEnergy(smearFactor);
       corrJets.push_back(*corrJet);
+      jetP4s.push_back({corrJet->p4(), jet->pt() > 0 ? corrJet->pt() / jet->pt() : 1.});
       FillJetBranches(*jet, *corrJet, StandAlone_nt, era_);
       if (deepCSVProbb->size() > i && deepCSVProbbb->size() > i) {
         StandAlone_nt.jets_bTag_deepCSV.push_back((*deepCSVProbb)[i].second + (*deepCSVProbbb)[i].second);
@@ -1713,7 +1721,7 @@ void StandAloneMuonFullAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
             fakeMuon, *muons, *tracks, StandAlone_nt, match_muon_idx, *pv, match_tracks);
 
         if (includeJets_)
-          FindJetProbePair<reco::PFJet, reco::Muon>(corrJets, fakeMuon, StandAlone_nt);
+          FillProbeJetDistance(jetP4s, fakeMuon, tmp_probe, probeJetCuts_, StandAlone_nt);
 
         if (!simInfoIsAvailalbe or match_muon_idx < 0) {
           StandAloneFillSimMatchingBranchesDummy(StandAlone_nt, false);
@@ -1772,6 +1780,7 @@ void StandAloneMuonFullAODAnalyzer::beginJob() {
     nt.CreateExtraTrgBranches(probeFilters_, false);
     StandAlone_nt.CreateExtraTrgBranches(probeFilters_, false);
   }
+  StandAlone_nt.KeepOnlyBranches(keepBranches_);
 }
 
 // ------------ method called once each job just after ending the event loop

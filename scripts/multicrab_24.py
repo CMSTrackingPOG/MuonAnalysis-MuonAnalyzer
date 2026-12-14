@@ -103,6 +103,12 @@ def getOptions():
                       default = False,
                       help = "Match standalone probes only to tracker-only seeded tracks (default: all tracks)")
 
+    parser.add_option('--fullNtuple',
+                      dest = 'fullNtuple',
+                      default = False,
+                      action = 'store_true',
+                      help = "Write all the branches (default: slim ntuples, only what the measurements use)")
+
     parser.add_option('--totalUnits',
                       dest = 'totalUnits',
                       type = 'int',
@@ -349,6 +355,7 @@ def main():
                     'isFullAOD={}'.format(isFullAOD),
                     'isMC={}'.format(not isData),
                     'isOnlySeeded={}'.format(options.isOnlySeeded),
+                    'slimNtuple={}'.format(not options.fullNtuple),
                     'globalTag={}'.format(globalTag),
                     'numThreads={}'.format(numThreads),
                     'era={}'.format(era),

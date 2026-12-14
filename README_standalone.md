@@ -89,6 +89,7 @@ python3 $M --crabCmd resubmit -w crab_2024_allTracks     # failed jobs
 - `--totalUnits N`: only N lumi sections per task (data and MC). The pilot used 2000 for data and 3000 for DY.
 - `-t data` / `-t mc`: only the data or only the MC samples.
 - `-x mytag`: suffix added to the task names.
+- `--fullNtuple`: write all the branches. The default is **slim ntuples** (`slimNtuple=True`, about 1/3 of the size), see below.
 
 ### Output
 
@@ -101,6 +102,20 @@ python3 $M --crabCmd resubmit -w crab_2024_allTracks     # failed jobs
 ```
 
 The tree is `muon/StandAloneEvents`, with one entry per tag-probe pair.
+
+**Slim ntuples** (`slimNtuple=True`, default with `multicrab_24.py`). Only what the tracking-efficiency measurements use is written, the list is in `python/standaloneSlim_cff.py`:
+- **Trigger matching:** only the measurement triggers. Z: `HLT_IsoMu24`, `HLT_Mu50`; J/ψ: `HLT_Mu7p5_L2Mu2_Jpsi`. The full Muon POG list is ~45% of the size.
+- **Pairs:** only the pairs whose tag is matched to one of these triggers are written, which is the selection used in spark anyway.
+- **Branches:** about 100 instead of ~700. Dropped: jets, sim matching, other isolations, unused ID flags, beam spot/PV position.
+- **Size:** DY 2024 goes from ~570 to ~180 B per pair.
+
+On the same events the kept branches have identical values. For local runs add `slimNtuple=True` to `cmsRun`.
+
+**Efficiency inside jets.** `probe_minDR` is the ΔR between the standalone probe and the closest jet:
+- Jets with pT > 20 GeV and |η| < 2.5 (`probeJetMinPt`, `probeJetMaxEta`).
+- The probe muon itself is removed: a PF muon is clustered in its jet, so its p4, scaled by the jet energy correction, is subtracted from the jets within ΔR < 0.4.
+- `probe_ptRel_minDR` is the probe momentum transverse to that jet; 999 means no jet.
+- MiniAOD uses `slimmedJets`, AOD the corrected `ak4PFJetsCHS` (`includeJets=True`). On the same DY events the closest jet agrees within ΔR < 0.05 for 92% of the pairs.
 
 ### What enters the efficiencies
 

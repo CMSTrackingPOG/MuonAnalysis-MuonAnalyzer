@@ -58,6 +58,10 @@ muon = cms.EDAnalyzer('StandAloneMuonMiniAODAnalyzer',
            momPdgId = cms.uint32(23),
            fakeVetoMassMin = cms.double(40.), # tag + track mass in this window: genuine track, not a fake match
            fakeVetoMassMax = cms.double(200.),
+           probeJetMinPt = cms.double(20.),   # jets for probe_minDR (distance from the closest jet): pT after removing the probe
+           probeJetMaxEta = cms.double(2.5),
+           probeJetMuonCone = cms.double(0.4), # a PF probe muon within this cone is subtracted from the jet
+           keepBranches = cms.vstring(),       # StandAloneEvents branches to keep (regex); empty: all. Set by slimNtuple=True
            genRecoDrMatch= cms.double(0.03),
            saveStandAloneTree = cms.bool(True),
            saveTnPTree = cms.bool(True),          

@@ -1,10 +1,37 @@
 #include "StandAloneNtupleContent.h"
+#include <regex>
+#include "TBranch.h"
+#include "TLeaf.h"
 
 StandAloneNtupleContent::StandAloneNtupleContent() {}
 
 StandAloneNtupleContent::~StandAloneNtupleContent() {}
 
 void StandAloneNtupleContent::SetTree(TTree *mytree) { t1 = mytree; }
+
+void StandAloneNtupleContent::KeepOnlyBranches(const std::vector<std::string> &patterns) {
+  if (patterns.empty())
+    return;
+  std::vector<std::regex> keep(patterns.begin(), patterns.end());
+  std::vector<TBranch *> dropped;
+  for (auto *object : *t1->GetListOfBranches()) {
+    auto *branch = static_cast<TBranch *>(object);
+    const std::string name = branch->GetName();
+    bool kept = false;
+    for (const auto &pattern : keep)
+      kept = kept || std::regex_match(name, pattern);
+    if (!kept)
+      dropped.push_back(branch);
+  }
+  for (auto *branch : dropped) {
+    for (auto *leaf : *branch->GetListOfLeaves())
+      t1->GetListOfLeaves()->Remove(leaf);
+    t1->GetListOfBranches()->Remove(branch);
+    delete branch;
+  }
+  t1->GetListOfBranches()->Compress();
+  t1->GetListOfLeaves()->Compress();
+}
 
 void StandAloneNtupleContent::CreateBranches(const std::vector<std::string> &HLTs) {
   // General

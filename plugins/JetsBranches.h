@@ -11,6 +11,8 @@
 #include "DataFormats/JetReco/interface/PFJet.h"
 #include "DataFormats/PatCandidates/interface/Jet.h"
 #include "DataFormats/Math/interface/deltaR.h"
+#include "DataFormats/MuonReco/interface/Muon.h"
+#include "Math/VectorUtil.h"
 
 #include <type_traits>
 #include "TLorentzVector.h"
@@ -120,6 +122,49 @@ inline void FillJetBranches(const JET &jet, const JET &corrJet, StandAloneNtuple
   nt.jets_eta.push_back(corrJet.eta());
   nt.jets_phi.push_back(corrJet.phi());
   nt.jets_mass.push_back(corrJet.mass());
+}
+
+// Distance of the probe from the closest jet, for the tracking efficiency inside jets.
+// jets: corrected jet four-momenta and their correction (corrected / raw pT); only jets with pT > minPt and
+// |eta| < maxEta are used, after removing the probe muon itself: a PF muon is clustered in a jet, so its p4,
+// scaled by the jet correction, is subtracted from the jets within muonCone of it.
+// saMuon: standalone direction of the probe (as for the probe binning); probeMuon: the reco/pat muon of the probe.
+struct CorrectedJet {
+  reco::Candidate::LorentzVector p4;  // corrected
+  double scale;                       // corrected / raw pT
+};
+
+struct ProbeJetCuts {
+  double minPt;
+  double maxEta;
+  double muonCone;
+};
+
+template <typename MUON>
+inline void FillProbeJetDistance(const std::vector<CorrectedJet> &jets,
+                                 const reco::Muon &saMuon,
+                                 const MUON &probeMuon,
+                                 const ProbeJetCuts &cuts,
+                                 StandAloneNtupleContent &nt) {
+  const bool probeInJets = probeMuon.isPFMuon();
+  float minDR = 999;
+  reco::Candidate::LorentzVector closest;
+  for (const auto &jet : jets) {
+    reco::Candidate::LorentzVector cleaned = jet.p4;
+    if (probeInJets && deltaR(jet.p4, probeMuon.p4()) < cuts.muonCone)
+      cleaned -= jet.scale * probeMuon.p4();
+    if (cleaned.pt() < cuts.minPt || std::abs(cleaned.eta()) > cuts.maxEta)
+      continue;
+    const float dR = deltaR(cleaned, saMuon.p4());
+    if (dR < minDR) {
+      minDR = dR;
+      closest = cleaned;
+    }
+  }
+  nt.probe_minDR = minDR;
+  // momentum of the probe transverse to the closest jet axis
+  nt.probe_ptRel_minDR =
+      minDR < 999 ? saMuon.p() * std::sin(ROOT::Math::VectorUtil::Angle(closest, saMuon.p4())) : -99;
 }
 
 template <typename JET, typename MUON>

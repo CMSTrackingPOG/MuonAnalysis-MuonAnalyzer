@@ -80,6 +80,11 @@ options.register('genTruth', False,
     VarParsing.varType.bool,
     "Write the generator-truth tree GenTruthEvents (MC only)"
 )
+options.register('slimNtuple', False,
+    VarParsing.multiplicity.singleton,
+    VarParsing.varType.bool,
+    "Standalone: write only what the tracking-efficiency measurements use (see python/standaloneSlim_cff.py)"
+)
 
 options.parseArguments()
 
@@ -343,6 +348,10 @@ process.muon.propagatorOpposite = cms.ESInputTag("", "SteppingHelixPropagatorOpp
 
 from MuonAnalysis.MuonAnalyzer.hltInfo_cff import getHLTInfo, selectTriggers
 hltInfo = getHLTInfo(options.resonance, options.era)
+if options.isStandAlone and options.slimNtuple:
+    from MuonAnalysis.MuonAnalyzer.standaloneSlim_cff import SLIM_TRIGGERS, SLIM_BRANCHES
+    hltInfo = SLIM_TRIGGERS[options.resonance]
+    process.muon.keepBranches = cms.vstring(SLIM_BRANCHES)
 #excludeDSA = (not options.isFullAOD)
 excludeDSA = True
 process.muon.triggerPaths = cms.vstring(selectTriggers(hltInfo['triggerPaths'], True, False, excludeDSA))

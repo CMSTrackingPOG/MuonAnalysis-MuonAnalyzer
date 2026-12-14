@@ -20,6 +20,8 @@ public:
   void CreateBranches(const std::vector<std::string> &);
   void CreateExtraTrgBranches(const std::vector<std::string> &, bool);
   void ClearBranches();
+  // keep only the branches whose name matches one of the regular expressions (empty: keep all)
+  void KeepOnlyBranches(const std::vector<std::string> &patterns);
 
   // Standard stuff
   // Standard stuff
