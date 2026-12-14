@@ -52,16 +52,28 @@ The samples are listed in `data/samples/muon/Z/Run2024/database.json`:
 - **MC:** DY Summer24 MiniAODv6, amcatnlo.
 - **Golden JSON:** `Cert_Collisions2024_378981_386951_Golden.json`.
 
-Without `-s`, `multicrab_24.py` submits **all** of them. You need one submission per track collection:
+Submit the data (all of it) and the DY MC (only part of it) separately, once per track collection:
 
 ```bash
 M=MuonAnalysis/MuonAnalyzer/scripts/multicrab_24.py
 
-# all tracks
-python3 $M --crabCmd submit -k CERN -d MINIAOD -e Run2024 -w crab_2024_allTracks
-# tracker-only seeded tracks
-python3 $M --crabCmd submit -k CERN -d MINIAOD -e Run2024 -w crab_2024_trackerSeeded --isOnlySeeded
+# all tracks: all the data, then 70000 lumi sections of DY (~700 output files, ~18 GB)
+python3 $M --crabCmd submit -k CERN -d MINIAOD -e Run2024 -w crab_2024_allTracks -t data
+python3 $M --crabCmd submit -k CERN -d MINIAOD -e Run2024 -w crab_2024_allTracks -s DY_amcatnlo --totalUnits 70000
+# tracker-only seeded tracks: the same with --isOnlySeeded
+python3 $M --crabCmd submit -k CERN -d MINIAOD -e Run2024 -w crab_2024_trackerSeeded -t data --isOnlySeeded
+python3 $M --crabCmd submit -k CERN -d MINIAOD -e Run2024 -w crab_2024_trackerSeeded -s DY_amcatnlo --totalUnits 70000 --isOnlySeeded
 ```
+
+**Why the DY is limited.** Up to 2023 the MC was a RelVal Z→μμ (`RelValZMM_PU_13p6`: 41 output files, 3.8 GB), small by construction.
+The 2024 DY is the official `DYto2Mu-2Jets_Bin-MLL-50 amcatnloFXFX` Summer24 sample:
+- **Processed in full:** ~7000 output files, ~180 GB per collection, ~340 M pairs, about 40× the 2024C data.
+- **Why it is a problem:** it does not fit in the HDFS quota of the spark step, and it is not needed.
+- **What is enough:** about 700 output files for the signal templates and the MC efficiency.
+- **Already produced in full:** upload only part of it to HDFS (spark README, step 1).
+
+Both data and MC use lumi-based splitting: 200 lumi sections per data job, 100 per MC job.
+In the pilot, `--totalUnits 3000` on DY gave 31 output files.
 
 ### Follow the tasks
 
@@ -74,7 +86,8 @@ python3 $M --crabCmd resubmit -w crab_2024_allTracks     # failed jobs
 ### Useful options
 
 - `-s Run2024C_M0`: a single sample (names: `Run2024{C..I}_M{0,1}`, `DY_amcatnlo`).
-- `--totalUnits 2000`: only 2000 lumi sections (data) or units (MC) per task. Use it for a quick pilot.
+- `--totalUnits N`: only N lumi sections per task (data and MC). The pilot used 2000 for data and 3000 for DY.
+- `-t data` / `-t mc`: only the data or only the MC samples.
 - `-x mytag`: suffix added to the task names.
 
 ### Output
