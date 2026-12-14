@@ -237,6 +237,8 @@ private:
   const double genRecoDrMatch_;
   const bool genTruth_;               // write the generator-truth tree (MC only)
   const double genTruthMinProbePt_;  // generated probe threshold, as the standalone probe selection
+  const double fakeVetoMassMin_;     // tag + track mass window of the resonance: such a track is not a fake match
+  const double fakeVetoMassMax_;
   const bool saveStandAloneTree_;
   const bool saveTnPTree_;
   const int debug_;
@@ -333,6 +335,8 @@ StandAloneMuonFullAODAnalyzer::StandAloneMuonFullAODAnalyzer(const edm::Paramete
   genRecoDrMatch_(iConfig.getParameter<double>("genRecoDrMatch")),
   genTruth_(iConfig.getParameter<bool>("genTruth")),
   genTruthMinProbePt_(iConfig.getParameter<double>("genTruthMinProbePt")),
+  fakeVetoMassMin_(iConfig.getParameter<double>("fakeVetoMassMin")),
+  fakeVetoMassMax_(iConfig.getParameter<double>("fakeVetoMassMax")),
   saveStandAloneTree_(iConfig.getParameter<bool>("saveStandAloneTree")),
   saveTnPTree_(iConfig.getParameter<bool>("saveTnPTree")),
   debug_(iConfig.getParameter<int>("debug")),
@@ -929,7 +933,7 @@ void StandAloneMuonFullAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
           continue;
         hasOtherTag = true;
         float mass_tagtrack = DimuonMass(tag.first.pt(), tag.first.eta(), tag.first.phi(), trk.pt(), trk.eta(), trk.phi());
-        isZmass = mass_tagtrack >= 40 && mass_tagtrack <= 200;
+        isZmass = mass_tagtrack >= fakeVetoMassMin_ && mass_tagtrack <= fakeVetoMassMax_;
         break;
       }
 

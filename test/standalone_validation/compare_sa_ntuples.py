@@ -1,7 +1,7 @@
 """Compare standalone-muon TnP ntuples (tree muon/StandAloneEvents): AOD vs MiniAOD, before vs after the fix.
 
 For each input prints number of pairs, tracking efficiency (probe_isTrkMatch) and fake-match
-fraction (probeSA_isTrkMatch) in the Z peak and per |eta| region, and for the AOD/MiniAOD pair of the
+fraction (probeSA_isTrkMatch) in the resonance peak (--peak, default Z) and per |eta| region, and for the AOD/MiniAOD pair of the
 same label the per-pair agreement of the match flag on common (run, event, probe) pairs.
 """
 import argparse
@@ -29,9 +29,9 @@ def fraction(flags):
     return eff, err
 
 
-def summarize(label, pairs):
-    in_peak = (pairs["pair_mass"] > Z_PEAK[0]) & (pairs["pair_mass"] < Z_PEAK[1])
-    print(f"\n### {label}: {len(pairs['event'])} pairs, {in_peak.sum()} in Z peak {Z_PEAK}")
+def summarize(label, pairs, peak=Z_PEAK):
+    in_peak = (pairs["pair_mass"] > peak[0]) & (pairs["pair_mass"] < peak[1])
+    print(f"\n### {label}: {len(pairs['event'])} pairs, {in_peak.sum()} in peak {peak}")
     rows = {"all |eta|<2.4": np.abs(pairs["probe_eta"]) < 2.4}
     for name, (lo, hi) in ETA_REGIONS.items():
         rows[name] = (np.abs(pairs["probe_eta"]) >= lo) & (np.abs(pairs["probe_eta"]) < hi)
@@ -71,13 +71,15 @@ def main():
     parser.add_argument("--labels", nargs="+", default=["orig", "fix"],
                         help="labels of sa_<label>_aod.root / sa_<label>_mini.root files")
     parser.add_argument("--dir", default=".", help="directory with the sa_<label>_{aod,mini}.root files")
+    parser.add_argument("--peak", nargs=2, type=float, default=Z_PEAK, metavar=("LOW", "HIGH"),
+                        help="pair-mass window (GeV), e.g. 2.8 3.4 for the J/psi")
     args = parser.parse_args()
 
     for label in args.labels:
         aod = load_pairs(f"{args.dir}/sa_{label}_aod.root")
         mini = load_pairs(f"{args.dir}/sa_{label}_mini.root")
-        summarize(f"{label} AOD", aod)
-        summarize(f"{label} MiniAOD", mini)
+        summarize(f"{label} AOD", aod, args.peak)
+        summarize(f"{label} MiniAOD", mini, args.peak)
         compare_formats(label, aod, mini)
 
 

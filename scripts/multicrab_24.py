@@ -129,8 +129,8 @@ def getOptions():
 
     parser.add_option('-b', '--eraDB',
                       dest = 'eraDB',
-                      default = 'MuonAnalysis/MuonAnalyzer/data/samples/muon/Z/Run2024/database.json',
-                      help = "Database file. default: data/samples/muon/Z/Run2018_UL/database.json",
+                      default = '',
+                      help = "Database file. default: data/samples/<particle>/<resonance>/<era>/database.json",
                       metavar = 'ERA_DB_FILE')
 
     parser.add_option('--splittingData',

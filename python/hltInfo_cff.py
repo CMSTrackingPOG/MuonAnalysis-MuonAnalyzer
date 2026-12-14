@@ -532,6 +532,7 @@ hltInfoAll = {
   'JPsi': {
     'Run2022': {
       'triggerPaths': [
+        "HLT_Mu7p5_L2Mu2_Jpsi_v",  # standalone T&P: tag L3 muon, probe L2 muon only
         "HLT_Dimuon0_Jpsi3p5_Muon2_v", 
         "HLT_DoubleMu4_JpsiTrk_Displaced_v", 
         "HLT_IsoMu24_v",
@@ -555,6 +556,8 @@ hltInfoAll = {
         "HLT_DoubleL2Mu23NoVtx_2Cha_CosmicSeed_v",
       ],
       'tagFilters': [
+        'HLT_Mu7p5_L2Mu2_Jpsi_v',
+        'hltL3fSQMu7p5L2Mu2L3Filtered7p5',
         'HLT_Dimuon0_Jpsi3p5_Muon2_v',
         'hltTripleMuonL2PreFiltered0', 
         'hltTripleMuL3PreFiltered222', 

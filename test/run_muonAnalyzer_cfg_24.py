@@ -277,7 +277,7 @@ if options.isStandAlone:
         if options.resonance == 'Z':
             process = muonAnalysis_customizeStandAloneFullAOD_Z(process)
         else:
-            process = muonAnalysis_customizeFullAOD_JPsi(process) # No JPsi Standalone config set yet
+            process = muonAnalysis_customizeStandAloneFullAOD_JPsi(process)
         if not options.isMC:
             process.muon.jetCorrector = cms.InputTag(
                 "ak4PFCHSL1FastL2L3ResidualCorrector")
@@ -285,7 +285,7 @@ if options.isStandAlone:
         if options.resonance == 'Z':
             process = muonAnalysis_customizeStandAloneMiniAOD_Z(process)
         else:
-            process = muonAnalysis_customizeMiniAOD(process)  # No JPsi Standalone config set yet
+            process = muonAnalysis_customizeStandAloneMiniAOD_JPsi(process)
 
 else:
     if options.isFullAOD:

@@ -1,0 +1,45 @@
+{
+    "particle": "muon",
+    "resonance": "JPsi",
+    "era": "Run2024",
+    "suberas": {
+        "MINIAOD": {
+            "Run2024C_LM0": {
+                "dataset": "/ParkingDoubleMuonLowMass0/Run2024C-MINIv6NANOv15-v1/MINIAOD",
+                "globalTag": "150X_dataRun3_v2"
+            },
+            "Run2024D_LM0": {
+                "dataset": "/ParkingDoubleMuonLowMass0/Run2024D-MINIv6NANOv15-v1/MINIAOD",
+                "globalTag": "150X_dataRun3_v2"
+            },
+            "Run2024E_LM0": {
+                "dataset": "/ParkingDoubleMuonLowMass0/Run2024E-MINIv6NANOv15-v1/MINIAOD",
+                "globalTag": "150X_dataRun3_v2"
+            },
+            "Run2024F_LM0": {
+                "dataset": "/ParkingDoubleMuonLowMass0/Run2024F-MINIv6NANOv15-v3/MINIAOD",
+                "globalTag": "150X_dataRun3_v2"
+            },
+            "Run2024G_LM0": {
+                "dataset": "/ParkingDoubleMuonLowMass0/Run2024G-MINIv6NANOv15-v3/MINIAOD",
+                "globalTag": "150X_dataRun3_v2"
+            },
+            "Run2024H_LM0": {
+                "dataset": "/ParkingDoubleMuonLowMass0/Run2024H-MINIv6NANOv15-v3/MINIAOD",
+                "globalTag": "150X_dataRun3_v2"
+            },
+            "Run2024I_LM0": {
+                "dataset": "/ParkingDoubleMuonLowMass0/Run2024I-MINIv6NANOv15-v3/MINIAOD",
+                "globalTag": "150X_dataRun3_v2"
+            },
+            "Run2024Iv2_LM0": {
+                "dataset": "/ParkingDoubleMuonLowMass0/Run2024I-MINIv6NANOv15_v2-v2/MINIAOD",
+                "globalTag": "150X_dataRun3_v2"
+            },
+            "JPsi_pythia8": {
+                "dataset": "/Jpsito2Mu_Bin-PTJpsi-8_TuneCP5_13p6TeV_pythia8/RunIII2024Summer24MiniAODv6-150X_mcRun3_2024_realistic_v2-v3/MINIAODSIM",
+                "globalTag": "150X_mcRun3_2024_realistic_v2"
+            }
+        }
+    }
+}

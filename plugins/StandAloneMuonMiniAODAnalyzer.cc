@@ -227,6 +227,8 @@ private:
   const double genRecoDrMatch_;
   const bool genTruth_;               // write the generator-truth tree (MC only)
   const double genTruthMinProbePt_;  // generated probe threshold, as the standalone probe selection
+  const double fakeVetoMassMin_;     // tag + track mass window of the resonance: such a track is not a fake match
+  const double fakeVetoMassMax_;
   const bool saveStandAloneTree_;
   const bool saveTnPTree_;
   //PropagateToMuon prop1_;
@@ -315,6 +317,8 @@ StandAloneMuonMiniAODAnalyzer::StandAloneMuonMiniAODAnalyzer(const edm::Paramete
       genRecoDrMatch_(iConfig.getParameter<double>("genRecoDrMatch")),
       genTruth_(iConfig.getParameter<bool>("genTruth")),
       genTruthMinProbePt_(iConfig.getParameter<double>("genTruthMinProbePt")),
+      fakeVetoMassMin_(iConfig.getParameter<double>("fakeVetoMassMin")),
+      fakeVetoMassMax_(iConfig.getParameter<double>("fakeVetoMassMax")),
       saveStandAloneTree_(iConfig.getParameter<bool>("saveStandAloneTree")),
       saveTnPTree_(iConfig.getParameter<bool>("saveTnPTree")),
       //prop1_(iConfig.getParameter<edm::ParameterSet>("propM1")),
@@ -772,11 +776,10 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
   //  - matched track: closest in dR among tracks with same charge, |dz| to a tag < maxdz_trk_SAmu_,
   //    |deta| < 0.3 and relative pt difference < maxpt_relative_dif_trk_SAmu_
   //  - associated (fake) track: same criteria, with the mass of the track and the first dz-compatible tag
-  //    other than the probe muon itself outside the Z window, used to estimate random matches
+  //    other than the probe muon itself outside the resonance window [fakeVetoMassMin, fakeVetoMassMax],
+  //    used to estimate random matches
   // MiniAOD has no generalTracks: packedPFCandidates + lostTracks with track details are used instead
   const float maxdeta_trk_SAmu = 0.3;
-  const float minMassFakeVeto = 40.;
-  const float maxMassFakeVeto = 200.;
   for (const auto& mu : *muons) {
     if (!mu.isStandAloneMuon())
       continue;
@@ -834,7 +837,7 @@ void StandAloneMuonMiniAODAnalyzer::analyze(const edm::Event& iEvent, const edm:
         const pat::Muon& tag_other = tag_muon_ttrack[idx_tag_other].first;
         const float mass_tagtrack =
             DimuonMass(tag_other.pt(), tag_other.eta(), tag_other.phi(), trk.pt(), trk.eta(), trk.phi());
-        isZmass = mass_tagtrack >= minMassFakeVeto && mass_tagtrack <= maxMassFakeVeto;
+        isZmass = mass_tagtrack >= fakeVetoMassMin_ && mass_tagtrack <= fakeVetoMassMax_;
       }
       if (idx_tag_other >= 0 && !isZmass && DR <= minDR_assoc) {
         minDR_assoc = DR;
