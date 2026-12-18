@@ -354,6 +354,7 @@ def main():
                     'resonance={}'.format(resonance),
                     'isFullAOD={}'.format(isFullAOD),
                     'isMC={}'.format(not isData),
+                    'genTruth={}'.format(not isData),  # MC: also the generator-truth tree GenTruthEvents
                     'isOnlySeeded={}'.format(options.isOnlySeeded),
                     'slimNtuple={}'.format(not options.fullNtuple),
                     'globalTag={}'.format(globalTag),
