@@ -65,6 +65,15 @@ python3 $M --crabCmd submit -k CERN -d MINIAOD -e Run2024 -w crab_2024_trackerSe
 python3 $M --crabCmd submit -k CERN -d MINIAOD -e Run2024 -w crab_2024_trackerSeeded -s DY_amcatnlo --totalUnits 70000 --isOnlySeeded
 ```
 
+**J/ψ** (`-r JPsi`, samples in `data/samples/muon/JPsi/Run2024/database.json`): `HLT_Mu7p5_L2Mu2_Jpsi` is written to all eight
+`ParkingDoubleMuonLowMass0`–`7` datasets, each with ~1/8 of the events, so the database has one sub-era per era and dataset
+(`Run2024<era>_LM<n>`, 64 in total, versions from DAS). The J/ψ MC (`Jpsito2Mu_Bin-PTJpsi-8`, 22 jobs) is small and is processed in full.
+
+```bash
+python3 $M --crabCmd submit -k CERN -d MINIAOD -r JPsi -e Run2024 -w crab_2024_jpsi_allTracks
+python3 $M --crabCmd submit -k CERN -d MINIAOD -r JPsi -e Run2024 -w crab_2024_jpsi_trackerSeeded --isOnlySeeded
+```
+
 **Why the DY is limited.** Up to 2023 the MC was a RelVal Z→μμ (`RelValZMM_PU_13p6`: 41 output files, 3.8 GB), small by construction.
 The 2024 DY is the official `DYto2Mu-2Jets_Bin-MLL-50 amcatnloFXFX` Summer24 sample:
 - **Processed in full:** ~7000 output files, ~180 GB per collection, ~340 M pairs, about 40× the 2024C data.
